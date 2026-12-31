@@ -1,0 +1,41 @@
+DB_NAME = "hijri_events.db"
+
+HIJRI_MONTHS = [
+    (1, "Muharram", "Islamic New Year (1st) and the Day of Ashura (10th)"),
+    (2, "Safar", "The Prophet's migration (Hijrah) from Makkah began in late Safar"),
+    (3, "Rabi al-Awwal", "Birth of Prophet Muhammad (commonly observed on the 12th)"),
+    (4, "Rabi al-Thani", "Mission of Khalid ibn al-Walid to Najran (10 AH)"),
+    (5, "Jumada al-Awwal", "Battle of Mu'tah (8 AH)"),
+    (6, "Jumada al-Thani", "Death of Caliph Abu Bakr (13 AH)"),
+    (7, "Rajab", "Al-Isra wal-Mi'raj (commonly observed on the 27th)"),
+    (8, "Shaban", "Change of the Qibla to the Kaaba (2 AH)"),
+    (9, "Ramadan", "Month of fasting and the Battle of Badr (2 AH)"),
+    (10, "Shawwal", "Eid al-Fitr (1st) and the Battle of Uhud (3 AH)"),
+    (11, "Dhu al-Qadah", "Treaty of Hudaybiyyah (6 AH)"),
+    (12, "Dhu al-Hijjah", "Hajj pilgrimage and Eid al-Adha (10th)"),
+]
+
+
+def setup_database(connection):
+    """Create the table and add the months if they are not there yet."""
+    with connection:  # commits automatically
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS hijri_events (
+                month_number INTEGER PRIMARY KEY,
+                month_name   TEXT NOT NULL,
+                event        TEXT NOT NULL
+            )
+        """)
+        connection.executemany(
+            "INSERT OR IGNORE INTO hijri_events VALUES (?, ?, ?)",
+            HIJRI_MONTHS,
+        )
+
+
+def search_month(connection, month_number):
+    """Return (month_name, event), or None if the month is not found."""
+    cursor = connection.execute(
+        "SELECT month_name, event FROM hijri_events WHERE month_number = ?",
+        (month_number,),  # parameterized query prevents SQL injection
+    )
+    return cursor.fetchone()
